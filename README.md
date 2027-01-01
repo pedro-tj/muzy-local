@@ -46,7 +46,7 @@ venv/bin/python muzy_local.py
 > No Arch/BigLinux o pip do sistema é bloqueado (PEP 668, "externally
 > managed environment") — por isso o venv dentro da pasta do projeto.
 
-Na primeira transcrição ele baixa o modelo "small" (~500 MB); depois, offline.
+Na primeira transcrição ele baixa o modelo "tiny" (~75 MB, rapido; WHISPER_MODEL=small para mais precisao); depois, offline.
 Clique no 🎤, fale, clique de novo para parar e enviar.
 Confira se o microfone está ligado e permitido para o site no navegador.
 

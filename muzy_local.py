@@ -161,8 +161,10 @@ class H(BaseHTTPRequestHandler):
                 try:
                     model = _WHISPER
                 except NameError:
-                    model = _WHISPER = WhisperModel(os.environ.get("WHISPER_MODEL", "small"),
+                    print("Carregando modelo de transcricao (primeira vez baixa ~75 MB)...", flush=True)
+                    model = _WHISPER = WhisperModel(os.environ.get("WHISPER_MODEL", "tiny"),
                                                      device="cpu", compute_type="int8")
+                print("Transcrevendo audio...", flush=True)
                 segments, _info = model.transcribe(tmp.name, language="pt", vad_filter=True)
                 texto = " ".join(seg.text.strip() for seg in segments).strip()
                 self.send_json({"texto": texto})
