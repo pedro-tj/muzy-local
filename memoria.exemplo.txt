@@ -1,0 +1,2 @@
+- (Exemplo) Meu nome e ____, trabalho com ____, gosto de respostas curtas.
+- (Edite este arquivo: o que estiver aqui o assistente lembra em toda conversa. Nada de senha aqui.)
