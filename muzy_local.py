@@ -84,24 +84,10 @@ async function enviar(){const t=txt.value.trim();if(!t)return;txt.value='';bolha
   if(j.resposta){historico.push({role:'assistant',content:j.resposta});falar(j.resposta)}
  }catch(e){espera.textContent='Erro falando com o Ollama: '+e}}
 txt.addEventListener('keydown',e=>{if(e.key==='Enter')enviar()});
-let gravando=null;
-document.getElementById('mic').onclick=async()=>{
- const btn=document.getElementById('mic');
- if(gravando){gravando.stop();return}
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mr=new MediaRecorder(stream);const pedacos=[];
-  mr.ondataavailable=e=>pedacos.push(e.data);
-  mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());gravando=null;btn.textContent='🎤';
-   btn.disabled=true;txt.placeholder='transcrevendo...';
-   try{const r=await fetch('/ouvir',{method:'POST',body:new Blob(pedacos,{type:mr.mimeType})});
-    const j=await r.json();
-    if(j.texto){txt.value=j.texto;enviar()}else bolha(j.erro||'nao entendi, tenta de novo','muzy');
-   }catch(e){bolha('Erro no microfone: '+e,'muzy')}
-   btn.disabled=false;txt.placeholder='Escreve aqui...'};
-  gravando=mr;mr.start();btn.textContent='⏹️';
- }catch(e){bolha('Sem acesso ao microfone. Permite o microfone pra este site no cadeado da barra de endereco.','muzy')}
-};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const rec=new SR();rec.lang='pt-BR';rec.onresult=e=>{txt.value=e.results[0][0].transcript;enviar()};
+ document.getElementById('mic').onclick=()=>rec.start()}
+else document.getElementById('mic').style.display='none';
 modelos();limpar();
 </script></body></html>"""
 
