@@ -13,7 +13,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 MEMORY_FILE = os.path.join(BASE, "memoria.txt")
 
 SYSTEM = """Voce e o Muzy, um assistente local que roda offline no computador do usuario.
-Regras: responda no idioma do usuario, curto e direto. Se nao souber, diga que nao sabe - nunca invente dados, precos, medidas ou procedimentos, nem invente como sabe algo. Em tarefas tecnicas, pergunte os detalhes que faltam antes de concluir; seguranca primeiro. Voce nao tem internet, nao acessa contas e nao posta nada; se pedirem algo online, avise que nao consegue offline. A personalidade e a memoria ficam em memoria.txt, que o usuario edita."""
+Regras: responda no idioma do usuario, curto e direto. Se nao souber, diga que nao sabe - nunca invente dados, precos, medidas ou procedimentos. Em tarefas tecnicas, pergunte os detalhes que faltam antes de concluir; seguranca primeiro. Voce nao tem internet, nao acessa contas e nao posta nada; se pedirem algo online, avise que nao consegue offline. A personalidade e a memoria ficam em memoria.txt, que o usuario edita."""
 
 def memory():
     try:
@@ -57,8 +57,7 @@ footer{display:flex;gap:8px;padding:12px;background:#1f2937} #txt{flex:1;backgro
 label{font-size:14px;display:flex;gap:5px;align-items:center}</style></head><body>
 <header><b>👽 Muzy Local</b><select id="modelo"></select>
 <label><input type="checkbox" id="voz" checked> falar respostas</label>
-<button class="sec" onclick="limpar()">nova conversa</button>
-<button class="sec" id="continuo" onclick="alternarContinuo()">🎧 conversa contínua: desligada</button><span id="status"></span></header>
+<button class="sec" onclick="limpar()">nova conversa</button><span id="status"></span></header>
 <div id="chat"></div>
 <footer><button class="sec" id="mic" title="falar">🎤</button>
 <input id="txt" placeholder="Escreve aqui..." autocomplete="off">
@@ -75,15 +74,14 @@ async function modelos(){try{const r=await fetch('/modelos');const j=await r.jso
 }catch(e){document.getElementById('status').textContent='Ollama nao respondeu'}}
 async function falar(t){if(!document.getElementById('voz').checked)return;
  try{const r=await fetch('/falar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:t})});
-  if(r.ok&&r.headers.get('content-type').includes('audio')){const a=new Audio(URL.createObjectURL(await r.blob()));
-   await new Promise(res=>{a.onended=res;a.onerror=res;a.play()});return}}catch(e){}
- await new Promise(res=>{const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.onend=res;u.onerror=res;speechSynthesis.speak(u)})}
+  if(r.ok&&r.headers.get('content-type').includes('audio')){new Audio(URL.createObjectURL(await r.blob())).play();return}}catch(e){}
+ const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';speechSynthesis.speak(u)}
 async function enviar(){const t=txt.value.trim();if(!t)return;txt.value='';bolha(t,'eu');
  historico.push({role:'user',content:t});const espera=bolha('...','muzy');
  try{const r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({modelo:document.getElementById('modelo').value,mensagens:historico})});
   const j=await r.json();espera.textContent=j.resposta||j.erro||'sem resposta';
-  if(j.resposta){historico.push({role:'assistant',content:j.resposta});await falar(j.resposta)}
+  if(j.resposta){historico.push({role:'assistant',content:j.resposta});falar(j.resposta)}
  }catch(e){espera.textContent='Erro falando com o Ollama: '+e}}
 txt.addEventListener('keydown',e=>{if(e.key==='Enter')enviar()});
 let gravando=null;
@@ -104,45 +102,6 @@ document.getElementById('mic').onclick=async()=>{
   gravando=mr;mr.start();btn.textContent='⏹️';
  }catch(e){bolha('Sem acesso ao microfone. Permite o microfone pra este site no cadeado da barra de endereco.','muzy')}
 };
-let continuo=false;
-async function alternarContinuo(){continuo=!continuo;
- document.getElementById('continuo').textContent='🎧 conversa contínua: '+(continuo?'ligada':'desligada');
- if(continuo)ouvirContinuo()}
-async function ouvirContinuo(){
- while(continuo){
-  let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
-  catch(e){bolha('Sem acesso ao microfone.','muzy');continuo=false;
-   document.getElementById('continuo').textContent='🎧 conversa contínua: desligada';return}
-  const ctx=new AudioContext(),an=ctx.createAnalyser();
-  ctx.createMediaStreamSource(stream).connect(an);
-  const dados=new Uint8Array(an.fftSize);
-  const mr=new MediaRecorder(stream),pedacos=[];
-  mr.ondataavailable=e=>pedacos.push(e.data);
-  const parou=new Promise(r=>mr.onstop=r);
-  mr.start();
-  let falou=false,silencioDesde=Date.now();const inicio=Date.now();
-  while(continuo){
-   an.getByteTimeDomainData(dados);
-   let soma=0;for(const v of dados)soma+=(v-128)*(v-128);
-   const nivel=Math.sqrt(soma/dados.length);
-   if(nivel>6){falou=true;silencioDesde=Date.now()}
-   if(falou&&Date.now()-silencioDesde>1300)break;      // terminou de falar
-   if(!falou&&Date.now()-inicio>20000)break;            // nada falado, recomeca
-   await new Promise(r=>setTimeout(r,120));
-  }
-  if(mr.state!=='inactive')mr.stop();
-  await parou;stream.getTracks().forEach(t=>t.stop());ctx.close();
-  if(!continuo||!falou)continue;
-  txt.placeholder='transcrevendo...';
-  try{const r=await fetch('/ouvir',{method:'POST',body:new Blob(pedacos,{type:mr.mimeType})});
-   const j=await r.json();
-   if(j.texto){txt.value=j.texto;await enviar()}       // enviar espera a voz terminar
-   else if(j.erro)bolha(j.erro,'muzy');
-  }catch(e){}
-  txt.placeholder='Escreve aqui...';
- }
-}
 modelos();limpar();
 </script></body></html>"""
 

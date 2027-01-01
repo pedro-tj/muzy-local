@@ -68,10 +68,3 @@ o `memoria.txt` fica fora do Git pelo `.gitignore`.
 ## Licença
 
 GPL-3.0
-
-## Conversa contínua (mãos livres)
-O botão **🎧 conversa contínua** liga/desliga o modo mãos livres: ele escuta,
-detecta quando você termina de falar (silêncio de ~1,3 s), transcreve, responde
-falando e volta a escutar sozinho — sem clicar a cada frase. Enquanto ele fala,
-o microfone fica pausado para não ouvir a própria voz. Requer o faster-whisper
-instalado (passo do microfone acima). Use fone de ouvido para melhor resultado.
